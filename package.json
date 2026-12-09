@@ -8,11 +8,8 @@
     "test": "node tests/test_task_budget.js && node tests/test_route_guard.js && node tests/test_cost_model.js",
     "cost": "node scripts/cost-model.js",
     "predeploy": "npm test && npm run build",
-    "deploy": "gh-pages -d dist --dotfiles --remove \"**/*\" -m \"deploy: Pages site + installer mock\" -u \"Kartikeya Chauhan <kc1.408596@gmail.com>\"",
+    "deploy": "node scripts/deploy.js",
     "preview": "npm run build && python3 -m http.server 8080 -d dist"
-  },
-  "devDependencies": {
-    "gh-pages": "^6.3.0"
   },
   "repository": {
     "type": "git",

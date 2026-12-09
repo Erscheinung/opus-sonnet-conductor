@@ -11,7 +11,7 @@ An adaptive router for [Claude Code](https://claude.com/claude-code): **Haiku** 
 ![Tests](https://img.shields.io/badge/tests-24_passing-00b894?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-6a4ce2?style=for-the-badge)
 
-**[🌐 Interactive cost calculator & router simulator →](https://erscheinung.github.io/opus-sonnet-conductor/)**
+**[ Interactive cost calculator & router simulator →](https://erscheinung.github.io/opus-sonnet-conductor/)**
 
 </div>
 
@@ -28,13 +28,13 @@ An adaptive router for [Claude Code](https://claude.com/claude-code): **Haiku** 
 | 💾 **Resumable** | One checkpoint per task (beads or markdown). |
 | 💸 **Cost-aware** | Live spend injection and a soft daily task budget. |
 
-## 🗺 How it works
+## How it works
 
 ```mermaid
 flowchart TD
-    U([You]) --> O["🧠 Opus session<br/>plan · diagnose · decide · synthesize"]
-    O -- "minimal brief" --> H["🔎 haiku-reader<br/>Haiku 5.5 · low"]
-    O -- "minimal brief" --> S["🛠 sonnet-worker / -lite<br/>Sonnet 5.5 · high / medium"]
+    U([You]) --> O["Opus session<br/>plan · diagnose · decide · synthesize"]
+    O -- "minimal brief" --> H["haiku-reader<br/>Haiku 5.5 · low"]
+    O -- "minimal brief" --> S["sonnet-worker / -lite<br/>Sonnet 5.5 · high / medium"]
     H -. "≤150-word report" .-> O
     S -. "≤150-word report" .-> O
     G{{"route-guard hook<br/>names the tier · asks before fan-out"}} --- O
@@ -50,7 +50,7 @@ flowchart TD
 
 Model and effort are pinned in each subagent's frontmatter. Resolution order is `CLAUDE_CODE_SUBAGENT_MODEL` env > Agent-call `model` > frontmatter > parent. A spawn that names no tier inherits the parent — which is how Opus sessions end up with all-Opus subagents. The **worker variant is the effort lever**.
 
-## 💰 What the numbers say
+## What the numbers say
 
 Prices are USD per million tokens, from [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) (as of 2026-12-09). The same data lives in [`data/pricing.json`](data/pricing.json) and feeds the site calculator.
 
@@ -81,7 +81,7 @@ xychart-beta
     bar [87.4, 92.8, 95.3, 96.7]
 ```
 
-## 🧪 Techniques (and the evidence behind each)
+## Techniques (and the evidence behind each)
 
 Source: [Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence). All numbers are Anthropic-internal and directional — measure on your own workload.
 
@@ -95,7 +95,7 @@ Source: [Optimizing for cost and intelligence](https://platform.claude.com/docs/
 | **Budgets & clock** | Elapsed-time prompting: 7–47% faster for a few points | Task budget soft-gate |
 | **Batch** | 50% off, stacks with caching | For evals / bulk jobs |
 
-## 👥 How many agents? You decide.
+## How many agents? You decide.
 
 Default to **one**. Each extra parallel agent pays an uncached cold start and its report lands in your context.
 
@@ -108,24 +108,24 @@ Default to **one**. Each extra parallel agent pays an uncached cold start and it
 
 **Confirmation before fan-out.** The orchestrator asks you before spawning more than one Haiku/Sonnet subagent at once (how many, which tier, what each owns). `route-guard` enforces it: the 2nd spawn within 20 s triggers a permission prompt. Opt out with `ORCHESTRATOR_FANOUT_OK=1` or by creating `.claude/orchestrator-fanout-ok`.
 
-## 🍽 The information diet
+## The information diet
 
 The worker never reads the orchestrator's full context (only its scoped brief); the orchestrator never reads the worker's transcript (only its report). Minimal briefs out, minimal reports in, no forking parent context into routine workers, no auto-review.
 
 Every brief states the **outcome**, **owned files**, **guardrails**, **needed context**, and a **binary pass gate**; the worker reports "done" only when every criterion passes, else the blocker.
 
-## 💾 Checkpoints
+## Checkpoints
 
 Choose at setup: **beads** (`bd`, a lightweight dependency-aware issue tracker — structured, git-friendly, resumable) or a **markdown** `CHECKPOINT.md` ledger (zero dependency). The choice is written to `.claude/orchestrator-checkpoints`; the orchestrator sticks to it. One checkpoint per delegated task means you can stop whenever the budget runs out and resume without re-reading anything.
 
-## 🔧 Why subagents were all Opus, and the fix
+## Why subagents were all Opus, and the fix
 
 1. **Generic spawns inherit the parent.** With no `subagent_type`/`model` on the call, the subagent has no frontmatter and runs on Opus. The skill now requires both fields on every spawn.
 2. **`route-guard` hook** (`plugin/hooks/route-guard.js`, PreToolUse on Agent/Task) rewrites any spawn to the cheapest fitting tier, blocks `opus`/`inherit` on our workers, honours `/no-subagents`, warns on `CLAUDE_CODE_SUBAGENT_MODEL` and on >8 spawns per session, and logs every decision.
 3. **Pins match your gateway.** `setup.sh` now pins the newest `sonnet`/`haiku` key in `modelOverrides` (previously only `claude-sonnet-4-6`/`claude-haiku-4-5`, which never matched 5.x gateways). Without a gateway, plain `sonnet`/`haiku` aliases are used.
 4. **Cost-aware delegation rules** (see the skill): skip delegation for tiny jobs, batch briefs, cap fan-out, cheapest-tier-first, short reports, keep the Opus context from growing.
 
-## 📊 Cost awareness
+## Cost awareness
 
 The bundled `plugin/` (`orchestrator-budget`) provides `spending plugin` functionality with two additions:
 
@@ -134,19 +134,19 @@ The bundled `plugin/` (`orchestrator-budget`) provides `spending plugin` functio
 
 Run this plugin **or** the standalone `spending plugin` plugin, not both (they share hooks and a snapshot).
 
-## 🌐 The Pages site & `npm run deploy`
+## The Pages site & `npm run deploy`
 
 [erscheinung.github.io/opus-sonnet-conductor](https://erscheinung.github.io/opus-sonnet-conductor/) is built from `site/index.html` and contains: the interactive cost calculator, the routing simulator (which runs the real `route-guard` regexes), the effort chart, the techniques cards with source links, and the installer in **mock-play** mode at `/installer/` (nothing is read or written; a red ribbon says so).
 
 ```bash
 npm install
 npm run preview    # build + http://localhost:8080
-npm run deploy     # runs tests, builds dist/, force-publishes it to gh-pages (incl. .nojekyll)
+npm run deploy     # runs tests, builds dist/, publishes it to gh-pages as one fresh commit (incl. .nojekyll)
 ```
 
-`deploy` removes stale files from the branch, includes dotfiles, and commits with the maintainer identity. For the real installer run `launch-installer.command`.
+`deploy` uses plain git (no extra dependency): it force-pushes a single fresh commit so no stale files linger, using your configured git identity. For the real installer run `launch-installer.command`.
 
-## 🗂 Layout
+## Layout
 
 ```
 .
@@ -166,7 +166,7 @@ npm run deploy     # runs tests, builds dist/, force-publishes it to gh-pages (i
 └── README.md
 ```
 
-## 🚀 Installation
+## Installation
 
 ```bash
 ./setup.sh                 # project-level (recommended): skills, /no-subagents, agents, checkpoints, optional cost plugin
@@ -183,7 +183,7 @@ It will not overwrite existing files without confirmation. Cost plugin, after se
 
 Invoke with `/adaptive-orchestrator`, toggle delegation with `/no-subagents`, check spend with `/orchestrator-spending`. Run `npm test` for all unit tests.
 
-## 🏷 Model IDs
+## Model IDs
 
 | Alias | Current model ID |
 |---|---|
@@ -193,7 +193,7 @@ Invoke with `/adaptive-orchestrator`, toggle delegation with `/no-subagents`, ch
 
 Subagent frontmatter uses the generic `sonnet` / `haiku` aliases, which resolve to whatever your gateway maps them to. See the [models overview](https://platform.claude.com/docs/en/models/overview).
 
-## ⚠️ Limitations
+## Limitations
 
 - Effort is per subagent definition (model can be set per call); the worker variant is the effort lever.
 - If `CLAUDE_CODE_SUBAGENT_MODEL` is set anywhere it overrides every agent — `setup.sh` warns, `route-guard` flags it.
@@ -202,7 +202,7 @@ Subagent frontmatter uses the generic `sonnet` / `haiku` aliases, which resolve 
 - The calculator is illustrative: it ignores cache-write premiums and thinking tokens.
 - `setup.ps1` (Windows) is not yet ported.
 
-## 🔗 Related
+## Related
 
 - [Codex Astra/Luna orchestrator](https://github.com/Erscheinung/codex-astra-luna-orchestrator)
 - [Anthropic: Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence) · [Advisor tool](https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool)
