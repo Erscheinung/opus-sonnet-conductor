@@ -31,14 +31,29 @@ An adaptive router for [Claude Code](https://claude.com/claude-code): **Haiku** 
 ## How it works
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Helvetica, Arial, sans-serif", "fontSize": "15px", "lineColor": "#6b7280"}, "flowchart": {"curve": "basis", "nodeSpacing": 50, "rankSpacing": 60}}}%%
 flowchart TD
-    U([You]) --> O["Opus session<br/>plan · diagnose · decide · synthesize"]
-    O -- "minimal brief" --> H["haiku-reader<br/>Haiku 5.5 · low"]
-    O -- "minimal brief" --> S["sonnet-worker / -lite<br/>Sonnet 5.5 · high / medium"]
-    H -. "≤150-word report" .-> O
-    S -. "≤150-word report" .-> O
-    G{{"route-guard hook<br/>names the tier · asks before fan-out"}} --- O
-    O --> C[("Checkpoint<br/>beads / CHECKPOINT.md")]
+    U(["You"]):::user
+    O["<b>Opus session</b><br/>plan · diagnose · decide · synthesize<br/><i>keeps its context small</i>"]:::opus
+    H["<b>haiku-reader</b><br/>locate · map · summarize<br/>Haiku 5.5 · low effort"]:::haiku
+    S["<b>sonnet-worker / -lite</b><br/>bounded edits with a pass gate<br/>Sonnet 5.5 · high / medium"]:::sonnet
+    G{{"route-guard hook<br/>names the tier · asks before fan-out"}}:::guard
+    C[("Checkpoint<br/>beads or CHECKPOINT.md")]:::store
+
+    U --> O
+    G -.- O
+    O ==>|"minimal brief"| H
+    O ==>|"minimal brief"| S
+    H -.->|"report under 150 words"| O
+    S -.->|"report under 150 words"| O
+    O --> C
+
+    classDef user fill:#f3f4f6,stroke:#9ca3af,color:#111827,stroke-width:1.5px
+    classDef opus fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:2px
+    classDef haiku fill:#00b894,stroke:#007a63,color:#06241d,stroke-width:2px
+    classDef sonnet fill:#f47230,stroke:#b64a12,color:#2a1100,stroke-width:2px
+    classDef guard fill:#fff7e0,stroke:#f2a600,color:#4a3300,stroke-width:1.5px
+    classDef store fill:#eef2ff,stroke:#6a4ce2,color:#241a5c,stroke-width:1.5px
 ```
 
 | Task | Agent | Model / effort |
