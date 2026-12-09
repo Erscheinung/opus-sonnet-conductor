@@ -18,6 +18,10 @@ const LOG_DIR = path.join(os.homedir(), '.config', 'orchestrator-budget');
 const LOG_FILE = path.join(LOG_DIR, 'routing-log.jsonl');
 const STATE_FILE = path.join(LOG_DIR, 'route-guard-state.json');
 const MAX_SPAWNS_PER_SESSION = 8;
+// Spawns closer together than this count as one parallel batch (fan-out).
+const BURST_WINDOW_MS = 20000;
+// A batch larger than this needs the user's OK. 1 spawn is free; the 2nd in a batch asks.
+const FANOUT_FREE = 1;
 
 const TIERS = {
   'haiku-reader': 'haiku',
@@ -40,7 +44,7 @@ function classify(text) {
 }
 
 // Pure: tool_input + env + spawn count -> { updatedInput, note, changed }.
-function decideRoute(input, env = {}, spawnCount = 0) {
+function decideRoute(input, env = {}, spawnCount = 0, burst = 1) {
   const inp = { ...(input || {}) };
   const type = inp.subagent_type || '';
   const before = { subagent_type: type, model: inp.model || null };
@@ -78,8 +82,17 @@ function decideRoute(input, env = {}, spawnCount = 0) {
     );
   }
 
+  // Parallel fan-out needs the user's confirmation (cold starts multiply cost).
+  let ask = null;
+  const tiered = TIERS[inp.subagent_type] || inp.model === 'haiku' || inp.model === 'sonnet';
+  if (tiered && burst > FANOUT_FREE && !env.ORCHESTRATOR_FANOUT_OK) {
+    ask = `Spawning ${burst} subagents in parallel (${inp.subagent_type || 'n/a'}/${inp.model || 'n/a'}). ` +
+      `Each pays an uncached cold start. Approve this fan-out? ` +
+      `(Set ORCHESTRATOR_FANOUT_OK=1 or create .claude/orchestrator-fanout-ok to stop asking.)`;
+  }
+
   const changed = before.subagent_type !== (inp.subagent_type || '') || before.model !== (inp.model || null);
-  return { updatedInput: inp, notes, changed, before };
+  return { updatedInput: inp, notes, changed, before, ask };
 }
 
 function readJson(file, fallback) {
@@ -109,11 +122,16 @@ function main() {
   const sid = evt.session_id || 'unknown';
   const state = readJson(STATE_FILE, {});
   const count = state.sid === sid ? state.count || 0 : 0;
-  const { updatedInput, notes, changed, before } = decideRoute(evt.tool_input, process.env, count);
+  const now = Date.now();
+  const inBurst = state.sid === sid && now - (state.ts || 0) < BURST_WINDOW_MS;
+  const burst = inBurst ? (state.burst || 1) + 1 : 1;
+  const env = { ...process.env };
+  if (fs.existsSync(path.join(cwd, '.claude', 'orchestrator-fanout-ok'))) env.ORCHESTRATOR_FANOUT_OK = '1';
+  const { updatedInput, notes, changed, before, ask } = decideRoute(evt.tool_input, env, count, burst);
 
   try {
     fs.mkdirSync(LOG_DIR, { recursive: true });
-    fs.writeFileSync(STATE_FILE, JSON.stringify({ sid, count: count + 1 }));
+    fs.writeFileSync(STATE_FILE, JSON.stringify({ sid, count: count + 1, ts: now, burst }));
     fs.appendFileSync(LOG_FILE, JSON.stringify({
       ts: new Date().toISOString(), sid, from: before,
       to: { subagent_type: updatedInput.subagent_type || null, model: updatedInput.model || null },
@@ -124,14 +142,15 @@ function main() {
   const out = {
     hookSpecificOutput: {
       hookEventName: 'PreToolUse',
-      permissionDecision: 'allow',
+      permissionDecision: ask ? 'ask' : 'allow',
       updatedInput,
     },
   };
+  if (ask) out.hookSpecificOutput.permissionDecisionReason = ask;
   if (notes.length) out.hookSpecificOutput.additionalContext = 'route-guard: ' + notes.join(' ');
   process.stdout.write(JSON.stringify(out));
 }
 
 if (require.main === module) main();
 
-module.exports = { decideRoute, classify, TIERS, MAX_SPAWNS_PER_SESSION };
+module.exports = { decideRoute, classify, TIERS, MAX_SPAWNS_PER_SESSION, BURST_WINDOW_MS, READ_RE, LITE_RE, WRITE_RE };

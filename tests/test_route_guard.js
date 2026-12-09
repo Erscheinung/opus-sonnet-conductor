@@ -36,4 +36,13 @@ assert.ok(r.notes.some((s) => /CLAUDE_CODE_SUBAGENT_MODEL/.test(s)));
 assert.ok(r.notes.some((s) => /already spawned/.test(s))); ok('env + fan-out warnings');
 
 assert.strictEqual(classify('explain how auth works'), 'haiku-reader'); ok('non-write defaults to reader');
+// Parallel fan-out confirmation.
+r = decideRoute({ subagent_type: 'sonnet-worker', prompt: 'x' }, {}, 0, 1);
+assert.strictEqual(r.ask, null); ok('single spawn needs no confirmation');
+r = decideRoute({ subagent_type: 'sonnet-worker', prompt: 'x' }, {}, 1, 2);
+assert.ok(/parallel/.test(r.ask)); ok('2nd parallel spawn asks the user');
+r = decideRoute({ subagent_type: 'haiku-reader', prompt: 'x' }, { ORCHESTRATOR_FANOUT_OK: '1' }, 1, 3);
+assert.strictEqual(r.ask, null); ok('FANOUT_OK opt-out silences the ask');
+r = decideRoute({ subagent_type: 'Plan', prompt: 'x' }, {}, 1, 3);
+assert.strictEqual(r.ask, null); ok('non-tier agents never asked');
 console.log(`\n${n} passed`);

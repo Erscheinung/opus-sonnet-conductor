@@ -16,6 +16,8 @@ Subagent model = env `CLAUDE_CODE_SUBAGENT_MODEL` > Agent-call `model` > agent f
 
 Delegate only when it pays: skip delegation for <3-tool-call jobs you already hold context for; batch related work into one brief; cap parallel fan-out at ~3; ask for reports under ~150 words; escalate a tier only after a reported blocker.
 
+**Parallelism.** Default to one agent. 2–3 only for independent scopes with non-overlapping files; more only for work larger than one context, in waves. **Ask the user before spawning more than one Haiku/Sonnet subagent at once** (how many, which tier, what each owns). `route-guard` prompts on the 2nd spawn within 20 s; `ORCHESTRATOR_FANOUT_OK=1` or `.claude/orchestrator-fanout-ok` opts out.
+
 ## Information diet
 
 The discipline that keeps this cheap, both directions:

@@ -42,11 +42,40 @@ Delegation is not free: every subagent starts cold (system prompt + tool schemas
 1. **Delegate when** the work reads/produces a lot the parent would otherwise carry (many-file search, long implementation, test-fix loops), or independent pieces can run in parallel.
 2. **Do it inline when** you already hold the context and the job is under ~3 tool calls or one small edit. A spawn costs more than the edit.
 3. **Cheapest tier that passes the gate.** Try Haiku for anything read-only. Use `-lite` unless the change needs design judgement. Escalate one tier only after a worker reports a blocker — never start high "to be safe".
-4. **Batch.** One worker with a 3-part brief beats three workers each re-paying cold start. Fan out in parallel only for truly independent scopes, max ~3 at a time.
+4. **Batch.** One worker with a 3-part brief beats three workers each re-paying cold start. Fan out in parallel only for truly independent scopes, max ~3 at a time, and only after the user confirms the fan-out (see below).
 5. **Cap the output.** Ask for a report under ~150 words and `file:line` findings; the report is what lands in the Opus context.
 6. **Don't let the Opus context grow.** Cost compounds per turn with context size. Past ~50% full, checkpoint and continue in a fresh session/worker; run `/compact` between phases.
-7. **Reasoning effort is spend.** Opus runs at medium effort unless the task is architecture or ambiguous diagnosis.
+7. **Reasoning effort is spend.** Opus 5.5 defaults to medium; raise it only for architecture or ambiguous diagnosis.
 8. **Check the meter.** If the spend line is climbing faster than the work, stop spawning and inspect `routing-log.jsonl` for any `changed: true` rows — those are spawns you mis-specified.
+
+## How many agents? (parallelism budget)
+
+Default to **one**. Each extra parallel agent pays its own uncached cold start (~10k+ tokens of system prompt, tools and brief) and its report lands in your context; Anthropic's measurements found delegation only wins for work larger than one context window or routine work with a long cost tail, and loses on a single dependent chain.
+
+| Situation | Agents |
+|---|---|
+| One dependent chain, or fits in your context | 0–1 (inline, or one worker) |
+| Read-only survey across several areas | 1 `haiku-reader` with a multi-part brief; 2–3 only if the areas are large and independent |
+| Independent implementation scopes with non-overlapping files | 2–3 `sonnet-worker`s, one per scope |
+| Genuinely bulk work (many files/cases, > one context) | up to ~5, in waves, only after the user agrees to the plan |
+
+Rules: never exceed 3 at once without a stated reason; never two agents on the same file; scale agent count to task complexity, not to how much budget is left; prefer sequential waves (cheap reader first, then workers) over a wide first fan-out.
+
+**Confirm before fanning out.** Before spawning more than one Haiku/Sonnet subagent at the same time, ask the user (use `AskUserQuestion`): how many, which tier, what each owns, and a rough cost note. A single spawn needs no confirmation. The `route-guard` hook backs this up: the 2nd spawn within 20 seconds triggers a permission prompt. Once the user has agreed to a standing policy, they can set `ORCHESTRATOR_FANOUT_OK=1` or create `.claude/orchestrator-fanout-ok` to silence it.
+
+## Evidence-based levers (Anthropic's published guidance, Dec 2026)
+
+Source: [Optimizing for cost and intelligence](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence), [pricing](https://platform.claude.com/docs/en/about-claude/pricing). Directional, Anthropic-internal numbers — measure on your own work.
+
+- **Prices drive the tiers.** Opus 5.5 $4/$20, Sonnet 5.5 $2/$10, Haiku 5.5 $0.10/$0.50 per MTok in/out. Opus→Sonnet is only ~2x; Opus→Haiku is ~40x. So the biggest win is pushing *reads* to Haiku; a Sonnet hand-off must save real context, not just swap models. Haiku 5.5 prompts over 100k tokens bill at $0.50/$2.50.
+- **Cache before anything else.** Cache reads cost 0.05x input on Opus/Sonnet 5.5. Do not change model, effort or tool set mid-session (it invalidates the cache); put stable content first.
+- **Check, then escalate.** When a task has a runnable check (tests), start the worker at the cheaper variant (`sonnet-worker-lite`) and re-run only failures at `sonnet-worker`: ~40% cheaper than all-high at the same pass rate in Anthropic's tests.
+- **Effort is a dial with a curve.** Opus 5.5 SWE-bench Pro subset: low 87.4% / medium 92.8% / high 95.3% / xhigh 96.7% solved at $0.11/$0.21/$0.29/$0.74 per task. Don't run xhigh by default.
+- **Don't delegate one dependent chain.** Delegation won only for work bigger than one context window or routine work with a long cost tail. Otherwise stay on one model at lower effort.
+- **Haiku subagents on coding** cut cost ~32% but also pass rate ~4 points: treat as an alternative to lower effort, so keep Haiku for read-only work here.
+- **Advisor pattern.** When a cheaper executor stalls on a hard decision, consult a stronger model (Claude Code: `/advisor`; API: advisor tool). It only helps if the executor actually consults, so measure the consult rate before paying for it.
+- **Give the clock.** Telling the model that time matters and showing elapsed time cut run time 7–47% for a few points of score.
+- **Batch non-interactive work** (evals, bulk jobs) through the Batch API: 50% off, stacks with caching.
 
 ## Routing rules
 

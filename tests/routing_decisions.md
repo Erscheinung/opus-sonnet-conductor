@@ -50,3 +50,6 @@ These scenarios cannot be automatically tested without running Claude Code with 
 4. A checkpoint recorded per delegated task in the chosen store.
 5. On the task-cap warning, the orchestrator checkpoints and holds rather than pressing on.
 6. `/no-subagents` makes the session work inline.
+| 16 | Survey 3 independent areas of a large repo | Parallel read | Areas are big and independent | Ask the user first; then up to 3 `haiku-reader`s (or one reader with a 3-part brief) |
+| 17 | Second Sonnet/Haiku spawn within 20 s of the first | Fan-out guard | `ORCHESTRATOR_FANOUT_OK` unset | `route-guard` returns a permission prompt; orchestrator has already asked the user |
+| 18 | One dependent change that fits in context | Delegation check | Single chain | Inline or one worker — no fan-out |

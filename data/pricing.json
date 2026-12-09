@@ -1,0 +1,37 @@
+{
+  "asOf": "2026-12-09",
+  "currency": "USD per million tokens (MTok)",
+  "sources": {
+    "pricing": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "optimizing": "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+    "advisor": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool",
+    "caching": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+    "effort": "https://platform.claude.com/docs/en/build-with-claude/effort",
+    "batch": "https://platform.claude.com/docs/en/build-with-claude/batch-processing"
+  },
+  "models": {
+    "fable-5-2":  { "label": "Fable 5.2",  "input": 8,   "output": 40, "cacheWrite5m": 10,    "cacheRead": 0.20 },
+    "opus-5-5":   { "label": "Opus 5.5",   "input": 4,   "output": 20, "cacheWrite5m": 5,     "cacheRead": 0.20 },
+    "sonnet-5-5": { "label": "Sonnet 5.5", "input": 2,   "output": 10, "cacheWrite5m": 2.5,   "cacheRead": 0.10 },
+    "haiku-5-5":  { "label": "Haiku 5.5",  "input": 0.10, "output": 0.50, "cacheWrite5m": 0.125, "cacheRead": 0.01,
+                    "note": "Prompts over 100k tokens bill at $0.50 in / $2.50 out." }
+  },
+  "batchDiscount": 0.5,
+  "effortSweep": {
+    "benchmark": "SWE-bench Pro subset, Claude Opus 5.5 (Anthropic-internal, directional)",
+    "points": [
+      { "effort": "low",    "solved": 87.4, "costPerTask": 0.11 },
+      { "effort": "medium", "solved": 92.8, "costPerTask": 0.21, "default": true },
+      { "effort": "high",   "solved": 95.3, "costPerTask": 0.29 },
+      { "effort": "xhigh",  "solved": 96.7, "costPerTask": 0.74, "note": "single run" }
+    ]
+  },
+  "findings": [
+    "Prompt caching is usually the largest lever: a cache hit costs 0.05x input on Opus 5.5 and Sonnet 5.5 (0.1x on most other models).",
+    "If outcomes are checkable, run at low effort and re-run only failures at high: about 40% lower cost than all-high at the same pass rate.",
+    "Delegation paid off only for routine work with a long cost tail, or work larger than one context window. For one dependent chain, the orchestrator model alone at lower effort won.",
+    "Haiku 5.5 subagents on coding tasks cut cost ~32% but also cut pass rate ~4 points: an alternative to lowering effort, not better than it.",
+    "An advisor only helps if the executor consults it: 1.7 points gain for ~2.1x cost on one coding benchmark; no gain where it was never consulted.",
+    "Showing the model elapsed time cut run time 7% to 47% for a few points of score."
+  ]
+}
