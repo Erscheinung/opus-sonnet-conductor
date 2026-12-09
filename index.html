@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opus/Sonnet Conductor — route Claude Code work by cost and difficulty</title>
+<meta name="description" content="An adaptive router for Claude Code: Haiku reads, Sonnet implements, Opus decides. Interactive cost model built on Anthropic's published pricing and measurements.">
+<style>
+:root{--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;
+--opus:#4f46e5;--sonnet:#ea580c;--haiku:#10b981;--fable:#7c3aed;--good:#006c10;--bad:#dc3c3d;--radius:10px}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
+--opus:#818cf8;--sonnet:#fb923c;--haiku:#34d399;--fable:#a78bfa;--good:#53c556;--bad:#eb6263}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif}
+a{color:var(--opus)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 20px}
+nav{position:sticky;top:0;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--grid);z-index:5}
+nav .wrap{display:flex;gap:18px;align-items:center;height:52px;overflow-x:auto;white-space:nowrap}
+nav b{margin-right:auto}nav a{color:var(--ink2);text-decoration:none;font-size:14px}nav a:hover{color:var(--ink)}
+header.hero{padding:72px 0 40px}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.05;margin:0 0 18px;letter-spacing:-.03em}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--haiku),var(--opus),var(--sonnet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lede{font-size:19px;color:var(--ink2);max-width:680px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-block;padding:11px 18px;border-radius:8px;border:1px solid var(--ink);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-top:40px}
+.stat{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:16px 18px}
+.stat b{display:block;font-size:30px;letter-spacing:-.02em}.stat span{color:var(--ink2);font-size:13px}
+section{padding:56px 0;border-top:1px solid var(--grid)}
+h2{font-size:30px;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--ink2);max-width:700px;margin:0 0 26px}
+.card{background:var(--surface);border:1px solid var(--grid);border-radius:var(--radius);padding:20px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.tag{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);border:1px solid var(--grid);padding:2px 8px;border-radius:99px;margin-bottom:8px}
+.card h3{margin:0 0 6px;font-size:17px}.card p{margin:0;color:var(--ink2);font-size:14.5px}
+.card .src{display:block;margin-top:10px;font-size:12.5px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+svg text{fill:var(--ink);font:13px -apple-system,Inter,Arial,sans-serif}svg .m{fill:var(--ink2);font-size:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:9px 10px;border-bottom:1px solid var(--grid);text-align:left}th{color:var(--ink2);font-weight:600;font-size:12.5px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.bars .row{display:grid;grid-template-columns:96px 1fr 120px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.bars .track{height:14px;background:var(--grid);border-radius:4px;overflow:hidden}
+.bars .fill{height:100%;border-radius:0 4px 4px 0;transition:width .3s}
+.calc{display:grid;gap:22px;grid-template-columns:minmax(260px,1fr) minmax(300px,1.2fr)}
+@media(max-width:760px){.calc{grid-template-columns:1fr}}
+label{display:block;font-size:13.5px;margin:14px 0 2px;color:var(--ink2)}label b{color:var(--ink);float:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--opus)}
+.big{font-size:44px;font-weight:700;letter-spacing:-.03em}
+.out .cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.out .cmp div{border:1px solid var(--grid);border-radius:8px;padding:12px}.out small{color:var(--ink2);display:block}
+.sim input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(--axis);background:var(--bg);color:var(--ink);font:inherit}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chip{cursor:pointer;border:1px solid var(--grid);background:var(--surface);color:var(--ink2);border-radius:99px;padding:4px 12px;font-size:13px}
+.chip:hover{color:var(--ink);border-color:var(--ink2)}
+.verdict{margin-top:14px;padding:14px;border-radius:8px;border:1px solid var(--grid);display:flex;gap:12px;align-items:center;min-height:56px}
+.flow{display:grid;gap:10px}.flow .step{display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.flow .num{width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:14px}
+code,pre{font:13px ui-monospace,SFMono-Regular,Menlo,monospace}pre{background:var(--surface);border:1px solid var(--grid);border-radius:8px;padding:14px;overflow:auto}
+.mockbox{position:relative;border:1px solid var(--grid);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.mockbox iframe{width:100%;height:640px;border:0;display:block}
+footer{padding:36px 0 60px;color:var(--ink2);font-size:13.5px;border-top:1px solid var(--grid)}
+.kbd{border:1px solid var(--axis);border-radius:4px;padding:0 5px;font-size:12px}
+</style>
+</head>
+<body>
+<nav><div class="wrap"><b>Opus/Sonnet Conductor</b>
+<a href="#model">Cost model</a><a href="#tiers">Tiers</a><a href="#calc">Calculator</a><a href="#effort">Effort</a><a href="#router">Router</a><a href="#techniques">Techniques</a><a href="#install">Install</a><a href="installer/">Installer demo</a>
+<a href="https://github.com/Erscheinung/opus-sonnet-conductor">GitHub</a></div></nav>
+
+<header class="hero"><div class="wrap">
+<h1>Cheap models for cheap work.<br><em>Opus only where it earns its keep.</em></h1>
+<p class="lede">An adaptive router for Claude Code. <b>Haiku</b> reads, <b>Sonnet</b> implements, <b>Opus</b> plans and decides — enforced by a hook, tracked by checkpoints, and calibrated against Anthropic's published pricing and measurements (<span id="asof"></span>).</p>
+<div class="cta"><a class="btn primary" href="#calc">Try the cost calculator</a><a class="btn" href="installer/">Play with the installer (mock)</a><a class="btn" href="#install">Install</a></div>
+<div class="stats" id="stats"></div>
+</div></header>
+
+<section id="model"><div class="wrap">
+<h2>Where the money actually goes</h2>
+<p class="sub">Per-token prices differ by up to 40x between tiers. Output costs 5x input; cache reads cost 0.05x–0.1x. That is why the router pushes <em>reading</em> to the cheapest tier and keeps context short and cacheable.</p>
+<div class="card bars" id="bars" role="img" aria-label="Output price per million tokens by model"></div>
+<div class="card" style="margin-top:14px;overflow:auto"><table id="ptable"></table></div>
+</div></section>
+
+<section id="tiers"><div class="wrap">
+<h2>Three tiers, one rule: name the tier</h2>
+<p class="sub">A subagent with no explicit tier silently inherits the parent model. <code>route-guard</code> (a PreToolUse hook) rewrites every spawn to the cheapest tier that fits and logs it.</p>
+<div class="card" style="padding:0;overflow:hidden"><img src="docs/architecture.svg" alt="Architecture diagram" style="display:block;width:100%;height:auto"></div>
+<div class="card" style="padding:0;overflow:hidden;margin-top:14px"><img src="docs/lifecycle.svg" alt="Lifecycle of one delegated task" style="display:block;width:100%;height:auto"></div>
+<div class="grid" style="margin-top:14px">
+<div class="card"><span class="tag">Information diet</span><h3>Briefs out, reports in — both minimal</h3><p>Workers never see the orchestrator's transcript; the orchestrator never reads a worker's. Less context is cheaper context.</p></div>
+<div class="card"><span class="tag">Pass gate</span><h3>Binary acceptance criteria</h3><p>Each brief states testable criteria. The worker reports "done" only when all pass, else the blocker. That is what makes a fixed effort level sufficient.</p></div>
+<div class="card"><span class="tag">Checkpoints</span><h3>Stop and resume for free</h3><p>One checkpoint per delegated task (beads or <code>CHECKPOINT.md</code>), so a new session resumes without re-reading anything.</p></div>
+</div></div></section>
+
+<section id="calc"><div class="wrap">
+<h2>Cost calculator</h2>
+<p class="sub">Compares an all-Opus session with the routed split, using the same cost model the unit tests cover (<code>scripts/cost-model.js</code>). Each fresh subagent pays an uncached cold start, so tiny jobs can lose money — delegation isn't free.</p>
+<div class="calc card">
+<div>
+<label>Total input context <b id="vIn"></b></label><input type="range" id="in" min="0.1" max="60" step="0.1" value="10">
+<label>Total output <b id="vOut"></b></label><input type="range" id="out" min="0.01" max="5" step="0.01" value="0.5">
+<label>Cache hit rate <b id="vHit"></b></label><input type="range" id="hit" min="0" max="98" value="90">
+<label>Share that is reading/locating <b id="vRead"></b></label><input type="range" id="read" min="0" max="80" value="40">
+<label>Share that is bounded implementation <b id="vImpl"></b></label><input type="range" id="impl" min="0" max="80" value="40">
+<label>Subagent spawns <b id="vSp"></b></label><input type="range" id="sp" min="0" max="40" value="7">
+</div>
+<div class="out" aria-live="polite">
+<div class="cmp"><div><small>All Opus 5.5</small><b id="cBase" style="font-size:24px"></b></div><div><small>Routed (Haiku/Sonnet/Opus)</small><b id="cRoute" style="font-size:24px"></b></div></div>
+<div class="big" id="saving"></div><div id="verdict" style="color:var(--ink2)"></div>
+<div class="bars" id="split" style="margin-top:14px"></div>
+<p style="font-size:12.5px;color:var(--ink2);margin-top:12px">Assumes ~12k uncached tokens per spawn; ignores cache-write premiums and thinking tokens; the Opus share is whatever isn't reading or implementation. Illustrative, not a quote — real savings depend on your task mix.</p>
+</div></div></div></section>
+
+<section id="effort"><div class="wrap">
+<h2>Effort is a dial — and failures can climb it</h2>
+<p class="sub">Anthropic's own sweep for Opus 5.5 on a SWE-bench Pro subset. Going from medium to high buys +2.5 points for +38% cost; xhigh costs 2.5x high for +1.4. When outcomes are checkable (tests!), run low and re-run only failures at high: <b>~40% cheaper than all-high at the same pass rate</b>.</p>
+<div class="card"><svg id="effortSvg" viewBox="0 0 960 330" width="100%" role="img" aria-label="Tasks solved versus cost per task by effort level"></svg></div>
+</div></section>
+
+<section id="router"><div class="wrap">
+<h2>Routing simulator</h2>
+<p class="sub">This runs the <em>actual</em> classifier regexes from <code>plugin/hooks/route-guard.js</code>, inlined at build time. Type a task or pick one.</p>
+<div class="card sim">
+<input type="text" id="task" placeholder="e.g. rename getUser to fetchUser across the file" aria-label="Task description">
+<div class="chips" id="chips"></div>
+<div class="verdict" id="route"></div>
+</div></div></section>
+
+<section id="techniques"><div class="wrap">
+<h2>Techniques, with their evidence</h2>
+<p class="sub">What Anthropic publishes on balancing cost and accuracy, and where this repo applies it. Numbers are Anthropic-internal and directional — measure on your own workload.</p>
+<div class="grid" id="tech"></div>
+<h3 style="margin-top:34px">How many agents? Default to one.</h3>
+<div class="card" style="overflow:auto"><table>
+<tr><th>Situation</th><th>Agents</th></tr>
+<tr><td>One dependent chain, or fits in your context</td><td>0–1 (inline, or one worker)</td></tr>
+<tr><td>Read-only survey across several areas</td><td>1 reader with a multi-part brief; 2–3 only if large and independent</td></tr>
+<tr><td>Independent implementation, non-overlapping files</td><td>2–3 workers, one per scope</td></tr>
+<tr><td>Bulk work larger than one context</td><td>up to ~5, in waves, after you agree to the plan</td></tr>
+</table>
+<p style="margin-top:12px;font-size:14.5px"><b>You stay in control:</b> before spawning more than one Haiku/Sonnet subagent at once, the orchestrator asks you (how many, which tier, what each owns). <code>route-guard</code> backs it up with a permission prompt on the 2nd spawn within 20 seconds. Opt out with <code>ORCHESTRATOR_FANOUT_OK=1</code> or <code>.claude/orchestrator-fanout-ok</code>.</p></div>
+<h3 style="margin-top:34px">When does delegation pay? (decision path)</h3>
+<div class="card flow">
+<div class="step"><div class="num">1</div><div><b>Is it one dependent chain that fits in a context?</b> Stay on one model at lower effort; Anthropic's orchestrator tests lost here.</div></div>
+<div class="step"><div class="num">2</div><div><b>Is it larger than one context window, or routine work with a long cost tail?</b> Split it: one subagent per part, cheapest tier that passes.</div></div>
+<div class="step"><div class="num">3</div><div><b>Is it read-only?</b> Haiku first (40x cheaper output than Opus).</div></div>
+<div class="step"><div class="num">4</div><div><b>Can you check the result?</b> Run low, escalate only failures.</div></div>
+<div class="step"><div class="num">5</div><div><b>Stuck on a hard call mid-task?</b> Consult an advisor/Opus — but measure the consult rate first.</div></div>
+</div>
+</div></section>
+
+<section id="install"><div class="wrap">
+<h2>Install</h2>
+<div class="grid">
+<div class="card"><h3>GUI installer</h3><p>Pick scope, plugins and MCP servers, and see live context usage. The hosted copy is a <b>mock</b> — nothing is read or written.</p><p style="margin-top:10px"><a class="btn" href="installer/">Open mock-play</a></p></div>
+<div class="card"><h3>CLI</h3><pre>git clone https://github.com/Erscheinung/opus-sonnet-conductor
+cd opus-sonnet-conductor
+./setup.sh            # project
+./setup.sh --global   # ~/.claude
+npm test</pre></div>
+</div></div></section>
+
+<footer><div class="wrap">Pricing and measurements: Anthropic documentation, as of <span id="asof2"></span>. Sources — <span id="srcs"></span>. · MIT licensed.</div></footer>
+
+<script>
+const PRICING={"asOf":"2026-12-09","currency":"USD per million tokens (MTok)","sources":{"pricing":"https://platform.claude.com/docs/en/about-claude/pricing","optimizing":"https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence","advisor":"https://platform.claude.com/docs/en/agents-and-tools/tool-use/advisor-tool","caching":"https://platform.claude.com/docs/en/build-with-claude/prompt-caching","effort":"https://platform.claude.com/docs/en/build-with-claude/effort","batch":"https://platform.claude.com/docs/en/build-with-claude/batch-processing"},"models":{"fable-5-2":{"label":"Fable 5.2","input":8,"output":40,"cacheWrite5m":10,"cacheRead":0.2},"opus-5-5":{"label":"Opus 5.5","input":4,"output":20,"cacheWrite5m":5,"cacheRead":0.2},"sonnet-5-5":{"label":"Sonnet 5.5","input":2,"output":10,"cacheWrite5m":2.5,"cacheRead":0.1},"haiku-5-5":{"label":"Haiku 5.5","input":0.1,"output":0.5,"cacheWrite5m":0.125,"cacheRead":0.01,"note":"Prompts over 100k tokens bill at $0.50 in / $2.50 out."}},"batchDiscount":0.5,"effortSweep":{"benchmark":"SWE-bench Pro subset, Claude Opus 5.5 (Anthropic-internal, directional)","points":[{"effort":"low","solved":87.4,"costPerTask":0.11},{"effort":"medium","solved":92.8,"costPerTask":0.21,"default":true},{"effort":"high","solved":95.3,"costPerTask":0.29},{"effort":"xhigh","solved":96.7,"costPerTask":0.74,"note":"single run"}]},"findings":["Prompt caching is usually the largest lever: a cache hit costs 0.05x input on Opus 5.5 and Sonnet 5.5 (0.1x on most other models).","If outcomes are checkable, run at low effort and re-run only failures at high: about 40% lower cost than all-high at the same pass rate.","Delegation paid off only for routine work with a long cost tail, or work larger than one context window. For one dependent chain, the orchestrator model alone at lower effort won.","Haiku 5.5 subagents on coding tasks cut cost ~32% but also cut pass rate ~4 points: an alternative to lowering effort, not better than it.","An advisor only helps if the executor consults it: 1.7 points gain for ~2.1x cost on one coding benchmark; no gain where it was never consulted.","Showing the model elapsed time cut run time 7% to 47% for a few points of score."]};
+const ROUTE={"read":"\\b(find|locate|where( is|'s)?|who calls|callers?|usages?|list (all )?(uses|references)|map|summari[sz]e|read|inspect|what does|grep|search|look ?up|explore|trace)\\b","lite":"\\b(rename|typo|format|reformat|bump|mechanical|boilerplate|add (a )?(comment|import|field|flag)|one[- ]line|small tweak|update (the )?(docs?|readme|copy|text)|change (the )?(color|colour|label|string))\\b","write":"\\b(implement|write|edit|fix|refactor|add|create|change|update|migrate|build|patch|rename|bump|reformat|format|remove|delete)\\b"};
+const module={exports:{}};
+// Pure cost model shared by the CLI, the unit test and the GitHub Pages calculator
+// (build-pages.js inlines this file into the site). Prices live in data/pricing.json.
+//
+// workload: { inputMTok, outputMTok, cacheHit (0..1) } for one tier.
+// Cache writes are ignored (they are small next to reads in long agent loops); the
+// calculator says so. Batch (x0.5) does not apply to interactive Claude Code sessions.
+
+function tierCost(price, w, opts = {}) {
+  const hit = Math.min(1, Math.max(0, w.cacheHit || 0));
+  const inCost = w.inputMTok * ((1 - hit) * price.input + hit * price.cacheRead);
+  const outCost = w.outputMTok * price.output;
+  return (inCost + outCost) * (opts.batch ? 0.5 : 1);
+}
+
+// plan: [{ model, inputMTok, outputMTok }] — cacheHit is applied to every tier,
+// except `coldStartMTok` per spawn which is always uncached (the first call of a
+// fresh subagent: system prompt + tool schemas + brief).
+function planCost(models, plan, cacheHit, opts = {}) {
+  let total = 0;
+  const rows = plan.map((t) => {
+    const price = models[t.model];
+    const spawns = t.spawns || 0;
+    const cold = spawns * (t.coldStartMTok || 0.012);
+    const c = tierCost(price, { inputMTok: t.inputMTok - 0, outputMTok: t.outputMTok, cacheHit }, opts)
+      + tierCost(price, { inputMTok: cold, outputMTok: 0, cacheHit: 0 }, opts);
+    total += c;
+    return { model: t.model, cost: c };
+  });
+  return { total, rows };
+}
+
+// Split a total workload across tiers by share. Returns the all-Opus baseline and
+// the routed plan so callers can compare. shares: { read, impl, plan } sum to 1.
+function compare(models, { inputMTok, outputMTok, cacheHit, shares, spawns }, opts = {}) {
+  const s = shares;
+  const baseline = planCost(models, [{ model: 'opus-5-5', inputMTok, outputMTok }], cacheHit, opts);
+  const routed = planCost(models, [
+    { model: 'haiku-5-5',  inputMTok: inputMTok * s.read, outputMTok: outputMTok * s.read, spawns: spawns.read },
+    { model: 'sonnet-5-5', inputMTok: inputMTok * s.impl, outputMTok: outputMTok * s.impl, spawns: spawns.impl },
+    { model: 'opus-5-5',   inputMTok: inputMTok * s.plan, outputMTok: outputMTok * s.plan },
+  ], cacheHit, opts);
+  return { baseline, routed, saving: 1 - routed.total / baseline.total };
+}
+
+if (typeof module !== 'undefined') module.exports = { tierCost, planCost, compare };
+
+const {compare}=module.exports;
+const $=id=>document.getElementById(id);
+const M=PRICING.models;
+const fmt=n=>n<0.01?"$"+n.toFixed(4):n<10?"$"+n.toFixed(2):"$"+n.toFixed(0);
+const COL={"opus-5-5":"var(--opus)","sonnet-5-5":"var(--sonnet)","haiku-5-5":"var(--haiku)","fable-5-2":"var(--fable)"};
+$("asof").textContent=$("asof2").textContent="as of "+PRICING.asOf;
+$("srcs").innerHTML=Object.entries(PRICING.sources).map(([k,u])=>`<a href="${u}">${k}</a>`).join(", ");
+
+// stats
+const ratio=M["opus-5-5"].output/M["haiku-5-5"].output;
+$("stats").innerHTML=[
+ [ratio.toFixed(0)+"×","Opus 5.5 vs Haiku 5.5 output price"],
+ ["0.05×","cache-read price vs input (Opus/Sonnet 5.5)"],
+ ["≈40%","saved by low-effort-first, re-run failures high"],
+ ["50%","off with the Batch API (non-interactive)"]
+].map(([b,s])=>`<div class="stat"><b>${b}</b><span>${s}</span></div>`).join("");
+
+// price bars
+const maxOut=Math.max(...Object.values(M).map(m=>m.output));
+$("bars").innerHTML="<b style='font-size:13px;color:var(--ink2)'>Output price, $ per million tokens</b>"+Object.entries(M).map(([k,m])=>
+ `<div class="row"><span><i class="dot" style="background:${COL[k]}"></i>${m.label}</span><div class="track"><div class="fill" style="width:${Math.max(1.5,m.output/maxOut*100)}%;background:${COL[k]}"></div></div><span>$${m.output}</span></div>`).join("");
+$("ptable").innerHTML="<tr><th>Model</th><th class='n'>Input</th><th class='n'>Output</th><th class='n'>5m cache write</th><th class='n'>Cache read</th></tr>"+
+ Object.values(M).map(m=>`<tr><td>${m.label}</td><td class=n>$${m.input}</td><td class=n>$${m.output}</td><td class=n>$${m.cacheWrite5m}</td><td class=n>$${m.cacheRead}</td></tr>`).join("");
+
+// calculator
+function calc(){
+ const g=id=>+$(id).value;
+ let read=g("read")/100,impl=g("impl")/100; if(read+impl>1){impl=1-read;}
+ const plan=1-read-impl;
+ $("vIn").textContent=g("in")+" MTok";$("vOut").textContent=g("out")+" MTok";$("vHit").textContent=g("hit")+"%";
+ $("vRead").textContent=Math.round(read*100)+"%";$("vImpl").textContent=Math.round(impl*100)+"%";$("vSp").textContent=g("sp");
+ const sp=g("sp"),rs=Math.round(sp*read/(read+impl||1));
+ const r=compare(M,{inputMTok:g("in"),outputMTok:g("out"),cacheHit:g("hit")/100,shares:{read,impl,plan},spawns:{read:rs,impl:sp-rs}});
+ $("cBase").textContent=fmt(r.baseline.total);$("cRoute").textContent=fmt(r.routed.total);
+ const s=r.saving;$("saving").textContent=(s>=0?"−":"+")+Math.abs(s*100).toFixed(0)+"%";
+ $("saving").style.color=s>=0?"var(--good)":"var(--bad)";
+ $("verdict").textContent=s>=0.05?"Routing wins on this mix.":s>=-0.05?"About a wash — do it inline unless context is the issue.":"Delegation overhead outweighs the saving — do this inline.";
+ const mx=Math.max(...r.routed.rows.map(x=>x.cost),1e-9);
+ $("split").innerHTML=r.routed.rows.map(x=>`<div class="row"><span><i class="dot" style="background:${COL[x.model]}"></i>${M[x.model].label}</span><div class="track"><div class="fill" style="width:${x.cost/mx*100}%;background:${COL[x.model]}"></div></div><span>${fmt(x.cost)}</span></div>`).join("");
+}
+["in","out","hit","read","impl","sp"].forEach(i=>$(i).addEventListener("input",calc));calc();
+
+// effort chart
+(function(){
+ const pts=PRICING.effortSweep.points,W=960,H=330,L=70,R=40,T=30,B=50;
+ const xs=c=>L+(c/0.8)*(W-L-R), ys=s=>T+(1-(s-84)/(98-84))*(H-T-B);
+ let g=""; for(let v=84;v<=98;v+=2){g+=`<line x1="${L}" x2="${W-R}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--grid)"/><text class="m" x="${L-8}" y="${ys(v)+4}" text-anchor="end">${v}%</text>`;}
+ for(let c=0;c<=0.8;c+=0.2){g+=`<text class="m" x="${xs(c)}" y="${H-24}" text-anchor="middle">$${c.toFixed(2)}</text>`;}
+ g+=`<text class="m" x="${(L+W-R)/2}" y="${H-4}" text-anchor="middle">cost per task →</text><text class="m" x="14" y="${T-12}">tasks solved</text>`;
+ g+=`<path d="${pts.map((p,i)=>(i?"L":"M")+xs(p.costPerTask)+" "+ys(p.solved)).join(" ")}" fill="none" stroke="var(--opus)" stroke-width="2.5"/>`;
+ g+=pts.map(p=>`<g><circle cx="${xs(p.costPerTask)}" cy="${ys(p.solved)}" r="6" fill="var(--opus)" stroke="var(--surface)" stroke-width="2"><title>${p.effort}: ${p.solved}% at $${p.costPerTask}</title></circle>
+ <text x="${xs(p.costPerTask)+(p.effort==="xhigh"?-10:10)}" y="${ys(p.solved)+(p.effort==="low"?20:-12)}" text-anchor="${p.effort==="xhigh"?"end":"start"}">${p.effort}${p.default?" (default)":""} · ${p.solved}% · $${p.costPerTask.toFixed(2)}</text></g>`).join("");
+ $("effortSvg").innerHTML=g;
+})();
+
+// router
+(function(){
+ const R=new RegExp(ROUTE.read,"i"),Lt=new RegExp(ROUTE.lite,"i"),Wr=new RegExp(ROUTE.write,"i");
+ const classify=t=>{const w=Wr.test(t);if(!w&&R.test(t))return"haiku-reader";if(w&&Lt.test(t)&&t.length<1200)return"sonnet-worker-lite";return w?"sonnet-worker":"haiku-reader";};
+ const meta={"haiku-reader":["haiku-5-5","Haiku 5.5 · low","Read-only: cheapest tier."],"sonnet-worker-lite":["sonnet-5-5","Sonnet 5.5 · medium","Low-risk mechanical edit."],"sonnet-worker":["sonnet-5-5","Sonnet 5.5 · high","Real bounded implementation."]};
+ const ex=["where is parseConfig defined and what calls it?","rename getUser to fetchUser across the file","implement the retry logic from the plan in src/net.js","fix the typo in the README","migrate the payment flow to the new gateway","summarize what this config sets"];
+ $("chips").innerHTML=ex.map(e=>`<button class="chip" type="button">${e}</button>`).join("");
+ const run=()=>{const t=$("task").value.trim();if(!t){$("route").innerHTML="<span style='color:var(--ink2)'>Waiting for a task…</span>";return;}
+  const k=classify(t),[m,l,why]=meta[k];$("route").innerHTML=`<i class="dot" style="background:${COL[m]};width:16px;height:16px"></i><div><b>${k}</b> — ${l}<br><span style="color:var(--ink2);font-size:14px">${why} Generic spawns are rewritten to this; add <span class="kbd">[solo]</span> to bypass.</span></div>`;};
+ $("task").addEventListener("input",run);
+ $("chips").addEventListener("click",e=>{if(e.target.classList.contains("chip")){$("task").value=e.target.textContent;run();}});run();
+})();
+
+// techniques
+const T=[
+ ["Cache first","Prompt caching","Every agent turn resends the whole context; a 40-turn task sends turn 1 forty times. Cache reads cost 0.05x input on Opus/Sonnet 5.5. Don't change model, effort or tool set mid-session — it invalidates the cache.","caching"],
+ ["Effort","Tune effort, then escalate failures","Sweep effort before adding models. Low-first with high re-runs for checkable tasks: ≈40% cheaper at equal pass rate.","optimizing"],
+ ["Orchestrator","Delegate only when it pays","Wins: work bigger than one context, or routine work with a long cost tail. Loses: a single dependent chain. Opus + Sonnet subagents cost ~⅓ less at similar score on a defect-search task.","optimizing"],
+ ["Haiku","Haiku for reads — with care","Haiku 5.5 is $0.10/$0.50 per MTok (higher above 100k-token prompts). As coding subagents it cut cost ~32% but also pass rate ~4 pts: a substitute for lower effort, not a free lunch.","pricing"],
+ ["Advisor","Escalate hard decisions","The advisor tool lets a cheaper executor consult a stronger model mid-run. It only helps if consulted: measure consult rate; ~1,000 tokens of tool definition overhead per request.","advisor"],
+ ["Batch","Batch what can wait","Message Batches API is 50% off input and output and stacks with caching. Not for interactive Claude Code, but ideal for evals and bulk jobs.","batch"],
+ ["Budgets","Caps and a clock","Raise max_tokens before truncation retries; set workspace spend limits; show the model elapsed time (7–47% faster runs for a few points of score).","optimizing"],
+ ["Measure","Cost per solved task, not per token","Compare models on cost per completed task. Re-check at every model release — price ratios and capability gaps move.","optimizing"]
+];
+$("tech").innerHTML=T.map(([t,h,p,s])=>`<div class="card"><span class="tag">${t}</span><h3>${h}</h3><p>${p}</p><a class="src" href="${PRICING.sources[s]}">Source ↗</a></div>`).join("");
+</script>
+</body>
+</html>
