@@ -7,9 +7,9 @@
 <meta name="description" content="An adaptive router for Claude Code: Haiku reads, Sonnet implements, Opus decides. Interactive cost model built on Anthropic's published pricing and measurements.">
 <style>
 :root{--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;
---opus:#257de0;--sonnet:#f47230;--haiku:#00b894;--fable:#6a4ce2;--good:#006c10;--bad:#dc3c3d;--radius:10px}
+--opus:#4f46e5;--sonnet:#ea580c;--haiku:#10b981;--fable:#7c3aed;--good:#006c10;--bad:#dc3c3d;--radius:10px}
 @media (prefers-color-scheme:dark){:root{--bg:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
---opus:#338ced;--sonnet:#e76624;--haiku:#00a888;--fable:#9887ef;--good:#53c556;--bad:#eb6263}}
+--opus:#818cf8;--sonnet:#fb923c;--haiku:#34d399;--fable:#a78bfa;--good:#53c556;--bad:#eb6263}}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",Arial,sans-serif}
 a{color:var(--opus)}
@@ -84,28 +84,8 @@ footer{padding:36px 0 60px;color:var(--ink2);font-size:13.5px;border-top:1px sol
 <section id="tiers"><div class="wrap">
 <h2>Three tiers, one rule: name the tier</h2>
 <p class="sub">A subagent with no explicit tier silently inherits the parent model. <code>route-guard</code> (a PreToolUse hook) rewrites every spawn to the cheapest tier that fits and logs it.</p>
-<div class="card"><svg viewBox="0 0 960 290" width="100%" role="img" aria-label="Opus session delegates reads to Haiku reader and implementation to Sonnet workers; only short reports return">
-<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--ink2)"/></marker></defs>
-<rect x="340" y="14" width="280" height="86" rx="10" fill="var(--opus)" fill-opacity=".14" stroke="var(--opus)" stroke-width="3"/>
-<text x="480" y="46" text-anchor="middle" font-weight="700" font-size="17">Opus session</text>
-<text x="480" y="68" text-anchor="middle" class="m">plan · diagnose · decide · synthesize</text>
-<text x="480" y="86" text-anchor="middle" class="m">keeps its context small</text>
-<rect x="60" y="180" width="300" height="90" rx="10" fill="var(--haiku)" fill-opacity=".16" stroke="var(--haiku)" stroke-width="3"/>
-<text x="210" y="212" text-anchor="middle" font-weight="700" font-size="16">haiku-reader</text>
-<text x="210" y="234" text-anchor="middle" class="m">locate · map · summarize (read-only)</text>
-<text x="210" y="252" text-anchor="middle" class="m">Haiku 5.5 · low effort</text>
-<rect x="600" y="180" width="300" height="90" rx="10" fill="var(--sonnet)" fill-opacity=".16" stroke="var(--sonnet)" stroke-width="3"/>
-<text x="750" y="212" text-anchor="middle" font-weight="700" font-size="16">sonnet-worker / -lite</text>
-<text x="750" y="234" text-anchor="middle" class="m">bounded edits with a pass gate</text>
-<text x="750" y="252" text-anchor="middle" class="m">Sonnet 5.5 · high / medium effort</text>
-<path d="M400 100 L260 178" stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-<path d="M560 100 L700 178" stroke="var(--ink2)" stroke-width="2" fill="none" marker-end="url(#ar)"/>
-<text x="270" y="130" class="m" text-anchor="end">minimal brief</text>
-<text x="690" y="130" class="m">minimal brief</text>
-<path d="M330 178 L430 102" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#ar)"/>
-<path d="M630 178 L530 102" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="5 4" fill="none" marker-end="url(#ar)"/>
-<text x="360" y="160" class="m">≤150-word report</text><text x="520" y="160" class="m">≤150-word report</text>
-</svg></div>
+<div class="card" style="padding:0;overflow:hidden"><img src="docs/architecture.svg" alt="Architecture diagram" style="display:block;width:100%;height:auto"></div>
+<div class="card" style="padding:0;overflow:hidden;margin-top:14px"><img src="docs/lifecycle.svg" alt="Lifecycle of one delegated task" style="display:block;width:100%;height:auto"></div>
 <div class="grid" style="margin-top:14px">
 <div class="card"><span class="tag">Information diet</span><h3>Briefs out, reports in — both minimal</h3><p>Workers never see the orchestrator's transcript; the orchestrator never reads a worker's. Less context is cheaper context.</p></div>
 <div class="card"><span class="tag">Pass gate</span><h3>Binary acceptance criteria</h3><p>Each brief states testable criteria. The worker reports "done" only when all pass, else the blocker. That is what makes a fixed effort level sufficient.</p></div>

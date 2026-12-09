@@ -3,6 +3,7 @@
 //   dist/index.html            landing + calculator + router simulator (site/index.html,
 //                              with pricing data, route-guard regexes and cost-model inlined)
 //   dist/installer/index.html  the installer GUI in mock-play mode (installer/gui.html)
+//   dist/docs/*.svg            generated diagrams
 //   dist/.nojekyll
 const fs = require('fs');
 const path = require('path');
@@ -25,5 +26,6 @@ const html = read('site', 'index.html')
 
 fs.writeFileSync(path.join(dist, 'index.html'), html);
 fs.copyFileSync(path.join(root, 'installer', 'gui.html'), path.join(dist, 'installer', 'index.html'));
+fs.cpSync(path.join(root, 'docs'), path.join(dist, 'docs'), { recursive: true });
 fs.writeFileSync(path.join(dist, '.nojekyll'), '');
 console.log('built dist/index.html + dist/installer/index.html');

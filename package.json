@@ -4,12 +4,13 @@
   "private": true,
   "description": "Opus/Sonnet adaptive orchestrator for Claude Code: cost-aware routing, a GUI installer, and an interactive GitHub Pages site.",
   "scripts": {
-    "build": "node scripts/build-pages.js",
+    "build": "node scripts/build-diagrams.js && node scripts/build-pages.js",
     "test": "node tests/test_task_budget.js && node tests/test_route_guard.js && node tests/test_cost_model.js",
     "cost": "node scripts/cost-model.js",
     "predeploy": "npm test && npm run build",
     "deploy": "node scripts/deploy.js",
-    "preview": "npm run build && python3 -m http.server 8080 -d dist"
+    "preview": "npm run build && python3 -m http.server 8080 -d dist",
+    "diagrams": "node scripts/build-diagrams.js"
   },
   "repository": {
     "type": "git",

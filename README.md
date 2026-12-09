@@ -30,31 +30,8 @@ An adaptive router for [Claude Code](https://claude.com/claude-code): **Haiku** 
 
 ## How it works
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "Inter, Helvetica, Arial, sans-serif", "fontSize": "15px", "lineColor": "#6b7280"}, "flowchart": {"curve": "basis", "nodeSpacing": 50, "rankSpacing": 60}}}%%
-flowchart TD
-    U(["You"]):::user
-    O["<b>Opus session</b><br/>plan · diagnose · decide · synthesize<br/><i>keeps its context small</i>"]:::opus
-    H["<b>haiku-reader</b><br/>locate · map · summarize<br/>Haiku 5.5 · low effort"]:::haiku
-    S["<b>sonnet-worker / -lite</b><br/>bounded edits with a pass gate<br/>Sonnet 5.5 · high / medium"]:::sonnet
-    G{{"route-guard hook<br/>names the tier · asks before fan-out"}}:::guard
-    C[("Checkpoint<br/>beads or CHECKPOINT.md")]:::store
+<p align="center"><img src="docs/architecture.svg" alt="Architecture: Opus session, route-guard hook, Haiku and Sonnet tiers, checkpoints, budget hook" width="100%"></p>
 
-    U --> O
-    G -.- O
-    O ==>|"minimal brief"| H
-    O ==>|"minimal brief"| S
-    H -.->|"report under 150 words"| O
-    S -.->|"report under 150 words"| O
-    O --> C
-
-    classDef user fill:#f3f4f6,stroke:#9ca3af,color:#111827,stroke-width:1.5px
-    classDef opus fill:#257de0,stroke:#0f4a96,color:#ffffff,stroke-width:2px
-    classDef haiku fill:#00b894,stroke:#007a63,color:#06241d,stroke-width:2px
-    classDef sonnet fill:#f47230,stroke:#b64a12,color:#2a1100,stroke-width:2px
-    classDef guard fill:#fff7e0,stroke:#f2a600,color:#4a3300,stroke-width:1.5px
-    classDef store fill:#eef2ff,stroke:#6a4ce2,color:#241a5c,stroke-width:1.5px
-```
 
 | Task | Agent | Model / effort |
 |---|---|---|
@@ -86,15 +63,10 @@ npm run cost -- --input=10 --output=0.5 --cache=0.9   # all-Opus vs routed
 
 ### Effort is a dial
 
-Anthropic's sweep for Opus 5.5 on a SWE-bench Pro subset (directional, Anthropic-internal):
+The right panel is Anthropic's sweep for Opus 5.5 on a SWE-bench Pro subset (directional, Anthropic-internal). Generated from `data/pricing.json`.
 
-```mermaid
-xychart-beta
-    title "Tasks solved (%) by effort — cost per task in labels"
-    x-axis ["low $0.11", "medium $0.21", "high $0.29", "xhigh $0.74"]
-    y-axis "Solved %" 84 --> 98
-    bar [87.4, 92.8, 95.3, 96.7]
-```
+<p align="center"><img src="docs/cost.svg" alt="Output price per model and the Opus 5.5 effort sweep" width="100%"></p>
+
 
 ## Techniques (and the evidence behind each)
 
@@ -122,6 +94,10 @@ Default to **one**. Each extra parallel agent pays an uncached cold start and it
 | Bulk work larger than one context | up to ~5, in waves, after you agree |
 
 **Confirmation before fan-out.** The orchestrator asks you before spawning more than one Haiku/Sonnet subagent at once (how many, which tier, what each owns). `route-guard` enforces it: the 2nd spawn within 20 s triggers a permission prompt. Opt out with `ORCHESTRATOR_FANOUT_OK=1` or by creating `.claude/orchestrator-fanout-ok`.
+
+## Lifecycle of one delegated task
+
+<p align="center"><img src="docs/lifecycle.svg" alt="Sequence: request, brief through route-guard, worker implements against a pass gate, short report, checkpoint, answer" width="100%"></p>
 
 ## The information diet
 
@@ -172,8 +148,10 @@ npm run deploy     # runs tests, builds dist/, publishes it to gh-pages as one f
 ├── plugin/                      # vendored cost hook + lag fix + task budget + route-guard
 ├── installer/                   # GUI (gui.html) + local server (server.py)
 ├── site/index.html              # GitHub Pages landing (template)
+├── docs/                        # generated SVG diagrams (npm run diagrams)
 ├── data/pricing.json            # sourced prices & measurements (single source of truth)
 ├── scripts/
+│   ├── build-diagrams.js        # renders docs/*.svg from the pricing data
 │   ├── build-pages.js           # builds dist/ for Pages
 │   └── cost-model.js            # shared cost model (CLI, tests, site)
 ├── tests/                       # route-guard, task-budget, cost-model, routing scenarios
