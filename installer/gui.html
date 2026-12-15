@@ -643,6 +643,15 @@ const COMPONENT_PATHS = {
   "sonnet-worker-lite": ".claude/agents/sonnet-worker-lite.md",
   "route-guard": ".claude/hooks/route-guard.js",
 };
+/* one-line role per component (kept in sync with data/pricing.json, route-guard.js) */
+const COMPONENT_INFO = {
+  "adaptive-orchestrator": "Opus plans, delegates routine work, checkpoints progress. Effort-first: lower effort before delegating.",
+  "no-subagents": "Opt-out skill: keep everything in one context when the task is a single dependent chain.",
+  "haiku-reader": "Haiku 5.5 · $0.10 in / $0.50 out per MTok. Read-only locate, map, summarize.",
+  "sonnet-worker": "Sonnet 5.5 · $2 in / $10 out per MTok, high effort. Scoped implementation.",
+  "sonnet-worker-lite": "Sonnet 5.5 · medium effort. Mechanical, low-risk edits.",
+  "route-guard": "PreToolUse hook: reroutes generic/Opus spawns to the cheapest tier. 2nd parallel spawn within 20s asks first (ORCHESTRATOR_FANOUT_OK=1 to allow). Put [solo] in a prompt to bypass tiering.",
+};
 function mockQs(path) {
   const q = new URLSearchParams(path.split("?")[1] || "");
   return { scope: q.get("scope") || "global", dir: q.get("dir") };
@@ -685,7 +694,9 @@ function mockApi(path, body) {
   if (route === "/api/install") {
     (b.components || []).forEach((c) => { mockDb.found[c] = true; });
     const lines = ["Installing adaptive orchestrator into: " + b.target + "  (MOCK — nothing written)", ""]
-      .concat((b.components || []).map((c) => "  Installed: " + (COMPONENT_PATHS[c] || c)))
+      .concat((b.components || []).map((c) => c === "route-guard"
+        ? "  Installed route-guard: " + b.target + "/.claude/hooks/route-guard.js (registered in .claude/settings.json)"
+        : "  Installed: " + (COMPONENT_PATHS[c] || c)))
       .concat(["  Checkpoint store set to: " + b.checkpoints, b.costHook ? "  Installed plugin: orchestrator-budget" : "", "", "Done."]);
     return delay({ ok: true, code: 0, log: lines.join("\n") + "\n" }, 700);
   }
@@ -758,6 +769,7 @@ function renderComponents(components) {
     const meta = el("div", { class: "grow" }, [
       el("label", { class: "name", for: cb.id, text: c.name }),
       el("div", { class: "path", text: c.path || "" }),
+      COMPONENT_INFO[c.name] ? el("div", { class: "hint", text: COMPONENT_INFO[c.name] }) : null,
       c.found ? el("div", { class: "note", text: "already present" }) : null,
     ]);
 

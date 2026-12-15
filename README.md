@@ -6,12 +6,11 @@
 
 An adaptive router for [Claude Code](https://claude.com/claude-code): **Haiku** reads, **Sonnet** implements, **Opus** plans and decides — enforced by a hook, tracked by checkpoints, and calibrated against Anthropic's published pricing and measurements.
 
-[![Live site](https://img.shields.io/badge/live_site-GitHub_Pages-257de0?style=for-the-badge)](https://erscheinung.github.io/opus-sonnet-conductor/)
-[![Installer demo](https://img.shields.io/badge/installer-mock--play-f47230?style=for-the-badge)](https://erscheinung.github.io/opus-sonnet-conductor/installer/)
+[![Installer demo](https://img.shields.io/badge/installer-mock--play-f47230?style=for-the-badge)](https://erscheinung.github.io/opus-sonnet-conductor/)
 ![Tests](https://img.shields.io/badge/tests-24_passing-00b894?style=for-the-badge)
 ![License](https://img.shields.io/badge/license-MIT-6a4ce2?style=for-the-badge)
 
-**[ Interactive cost calculator & router simulator →](https://erscheinung.github.io/opus-sonnet-conductor/)**
+**[ Try the installer in mock-play →](https://erscheinung.github.io/opus-sonnet-conductor/)**
 
 </div>
 
@@ -44,7 +43,7 @@ Model and effort are pinned in each subagent's frontmatter. Resolution order is 
 
 ## What the numbers say
 
-Prices are USD per million tokens, from [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) (as of 2026-12-09). The same data lives in [`data/pricing.json`](data/pricing.json) and feeds the site calculator.
+Prices are USD per million tokens, from [Anthropic's pricing page](https://platform.claude.com/docs/en/about-claude/pricing) (as of 2026-12-09). The same data lives in [`data/pricing.json`](data/pricing.json) and feeds `npm run cost` and the tests.
 
 | Model | Input | Output | Cache read | vs Opus output |
 |---|---:|---:|---:|---:|
@@ -127,7 +126,7 @@ Run this plugin **or** the standalone `spending plugin` plugin, not both (they s
 
 ## The Pages site & `npm run deploy`
 
-[erscheinung.github.io/opus-sonnet-conductor](https://erscheinung.github.io/opus-sonnet-conductor/) is built from `site/index.html` and contains: the interactive cost calculator, the routing simulator (which runs the real `route-guard` regexes), the effort chart, the techniques cards with source links, and the installer in **mock-play** mode at `/installer/` (nothing is read or written; a red ribbon says so).
+[erscheinung.github.io/opus-sonnet-conductor](https://erscheinung.github.io/opus-sonnet-conductor/) is the installer GUI (`installer/gui.html`) in **mock-play** mode: pick components, checkpoint store and cost hook, toggle MCP servers and plugins, and run a simulated install. Nothing is read or written; a red ribbon says so. Diagrams are served under `/docs/`.
 
 ```bash
 npm install
@@ -147,7 +146,6 @@ npm run deploy     # runs tests, builds dist/, publishes it to gh-pages as one f
 │   └── no-subagents/            # /no-subagents toggle
 ├── plugin/                      # vendored cost hook + lag fix + task budget + route-guard
 ├── installer/                   # GUI (gui.html) + local server (server.py)
-├── site/index.html              # GitHub Pages landing (template)
 ├── docs/                        # generated SVG diagrams (npm run diagrams)
 ├── data/pricing.json            # sourced prices & measurements (single source of truth)
 ├── scripts/
@@ -192,7 +190,7 @@ Subagent frontmatter uses the generic `sonnet` / `haiku` aliases, which resolve 
 - If `CLAUDE_CODE_SUBAGENT_MODEL` is set anywhere it overrides every agent — `setup.sh` warns, `route-guard` flags it.
 - The budget gate is advisory; Claude Code has no native "stop at X" that kills a session.
 - The cost hook is macOS-specific (reads the provider refresh token from the macOS keychain).
-- The calculator is illustrative: it ignores cache-write premiums and thinking tokens.
+- The cost model (`npm run cost`) is illustrative: it ignores cache-write premiums and thinking tokens.
 - `setup.ps1` (Windows) is not yet ported.
 
 ## Related
